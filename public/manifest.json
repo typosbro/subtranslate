@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Subtranslate — OpenCode Go",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Bilingual page, selection, and image translation using your own OpenCode Go API key.",
   "browser_specific_settings": {
     "gecko": {

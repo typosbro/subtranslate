@@ -1,5 +1,7 @@
 import { errorMessage } from "../lib/errors";
 import type { Model } from "../lib/models";
+import { byId } from "../ui/dom";
+import { loadSettings } from "../ui/settings";
 import {
   defaultTargetLang,
   formatTimestamp,
@@ -28,12 +30,6 @@ interface OptionsElements {
   modelMeta: HTMLElement;
   modelDesc: HTMLElement;
   targetLang: HTMLSelectElement;
-}
-
-function byId<T extends HTMLElement>(id: string): T {
-  const element = document.getElementById(id);
-  if (!element) throw new Error(`Missing element #${id}`);
-  return element as T;
 }
 
 const els: OptionsElements = {
@@ -133,26 +129,7 @@ async function init(): Promise<void> {
 }
 
 async function readSettings(): Promise<void> {
-  settings = (await browser.storage.local.get([
-    "apiKey",
-    "model",
-    "targetLang",
-    "models",
-    "modelsFetchedAt",
-    "modelsKey"
-  ])) as Settings;
-
-  if (!settings.targetLang) {
-    settings.targetLang = defaultTargetLang();
-    await browser.storage.local.set({ targetLang: settings.targetLang });
-  } else {
-    const normalized = normalizeTargetLang(settings.targetLang) || settings.targetLang;
-    if (normalized !== settings.targetLang) {
-      settings.targetLang = normalized;
-      await browser.storage.local.set({ targetLang: normalized });
-    }
-  }
-
+  settings = await loadSettings();
   models = Array.isArray(settings.models) ? settings.models : [];
 }
 

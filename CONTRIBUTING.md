@@ -20,6 +20,12 @@ pnpm run package   # unsigned zip in web-ext-artifacts/
 Load `dist/manifest.json` through `about:debugging#/runtime/this-firefox` if you
 do not want to use `web-ext run`.
 
+## Architecture
+
+Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing code. It
+explains the runtime message contracts, the page/selection/image flows, and
+which module owns each responsibility.
+
 ## What to work on
 
 Good first issues:

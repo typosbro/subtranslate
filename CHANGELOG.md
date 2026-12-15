@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 — 2026-12-15
+
+- Refactor background into focused modules: wiring, models, cache, SSE, batches,
+  selection, images, requests, errors, and payload parsing
+- Refactor content script into wiring, page translator, extractor, selection,
+  image tools, shadow UI, toast, messages, and types
+- Move language list and target-language helpers into `src/lib/languages.ts`
+- Extract shared `ui/dom.ts` and `ui/settings.ts` helpers for popup/options
+- Add `docs/ARCHITECTURE.md` with runtime flow, message contracts, and module map
+- No user-facing behavior change intended; all 17 tests, typecheck, lint, and
+  package build pass
+
 ## 0.3.0 — 2026-12-15
 
 - Migrate the extension source to strict TypeScript
