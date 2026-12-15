@@ -1,0 +1,62 @@
+# Contributing
+
+Thanks for considering a contribution. Subtranslate is a small Firefox
+WebExtension with no build step for the extension itself.
+
+## Development setup
+
+```bash
+npm install
+npm test
+npm run lint
+npm run start      # web-ext run with a temporary profile
+npm run build      # unsigned zip in web-ext-artifacts/
+```
+
+Load `manifest.json` through `about:debugging#/runtime/this-firefox` if you do
+not want to use `web-ext run`.
+
+## What to work on
+
+Good first issues:
+
+- Site-specific extraction rules for app-like pages
+- Image translation fallbacks (screenshots, `blob:` images, CSS backgrounds)
+- Translation-only and hover modes
+- Inline formatting preservation inside paragraphs
+- Subtitle and PDF support
+- Tests for DOM edge cases
+
+Open an issue before a large feature so the approach can be discussed.
+
+## Code style
+
+- Plain JavaScript, Firefox MV3, no bundler for the extension.
+- Keep the extension dependent only on the user's API key — no developer
+  backend, telemetry, or proxy.
+- Use `textContent` / DOM nodes for model output, never `innerHTML`.
+- Store secrets only in `browser.storage.local`; never commit API keys.
+- Keep UI code accessible and keyboard-friendly where practical.
+- Add or update tests for parser, model normalization, and DOM behavior.
+
+## Pull requests
+
+1. Fork the repo and create a topic branch.
+2. Run `npm test` and `npm run lint`.
+3. Describe the user-visible change and include screenshots for UI changes.
+4. Note any new permissions or data flows in the PR and update `PRIVACY.md` /
+   `README.md` when needed.
+5. Keep provider-specific behavior behind a clear provider boundary.
+
+## Data and privacy rules
+
+- Do not add analytics or third-party tracking.
+- Do not send page content anywhere except the provider the user configured.
+- Do not log page text, selected text, images, or API keys.
+- New permissions must be explained in the README and privacy policy.
+
+## Credit
+
+By contributing, you agree that your contribution is licensed under the MIT
+license in `LICENSE`. Please keep the inspiration credits in `CREDITS.md`
+accurate.

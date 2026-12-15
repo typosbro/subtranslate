@@ -1,0 +1,12 @@
+<svg width="128" height="128" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="g" x1="16" y1="12" x2="112" y2="118" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#14b8a6"/>
+      <stop offset="1" stop-color="#0284c7"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="30" fill="#0b1220"/>
+  <rect x="8" y="8" width="112" height="112" rx="25" fill="url(#g)"/>
+  <text x="20" y="84" font-family="Helvetica, Arial, sans-serif" font-size="58" font-weight="700" fill="#ffffff">A</text>
+  <text x="70" y="88" font-family="PingFang SC, Hiragino Sans GB, Noto Sans CJK SC, sans-serif" font-size="38" font-weight="600" fill="#ffffff">文</text>
+</svg>

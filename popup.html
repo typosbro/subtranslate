@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Subtranslate</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="icons/icon-32.png" alt="" width="30" height="30" />
+        <div>
+          <h1>Subtranslate</h1>
+          <p>OpenCode Go</p>
+        </div>
+      </div>
+      <span id="statusDot" class="dot" title="Idle"></span>
+    </header>
+
+    <main>
+      <section id="setupPanel" class="panel hidden">
+        <h2>Add your API key</h2>
+        <p class="muted">
+          Subtranslate uses your own OpenCode Go key. Nothing is sent anywhere except
+          <code>opencode.ai</code>.
+        </p>
+        <button id="openOptions" class="primary">Open settings</button>
+      </section>
+
+      <section id="mainPanel" class="panel hidden">
+        <div class="statusline">
+          <span id="statusText">Not translated</span>
+          <span id="progressText" class="muted"></span>
+        </div>
+
+        <label class="field" for="model">
+          <span>Model</span>
+          <div class="select-row">
+            <select id="model"></select>
+            <button id="refreshModels" class="icon-button" type="button" title="Refresh model list">
+              ↻
+            </button>
+          </div>
+        </label>
+        <p id="modelMeta" class="meta"></p>
+
+        <label class="field" for="targetLang">
+          <span>Translate to</span>
+          <select id="targetLang"></select>
+        </label>
+
+        <button id="toggle" class="primary big" type="button">Translate this page</button>
+        <p id="errorText" class="error hidden"></p>
+
+        <div class="footer">
+          <button id="openOptionsLink" class="link" type="button">Settings &amp; model list</button>
+          <span class="hint">Alt+Shift+T</span>
+        </div>
+        <p class="hint tip">
+          Tip: select text or hover a large image for quick translation.
+        </p>
+      </section>
+    </main>
+
+    <script src="lib/models.js"></script>
+    <script src="shared.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

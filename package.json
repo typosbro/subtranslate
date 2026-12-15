@@ -1,0 +1,37 @@
+{
+  "name": "subtranslate",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Open-source Firefox page, selection, and image translation with your own OpenCode Go API key",
+  "license": "MIT",
+  "author": "Subtranslate contributors",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/typosbro/subtranslate.git"
+  },
+  "bugs": {
+    "url": "https://github.com/typosbro/subtranslate/issues"
+  },
+  "homepage": "https://github.com/typosbro/subtranslate#readme",
+  "keywords": [
+    "firefox",
+    "webextension",
+    "translation",
+    "bilingual",
+    "opencode",
+    "open-source"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "lint": "web-ext lint --source-dir . --ignore-files 'node_modules/**' 'test/**' 'package.json' 'package-lock.json' 'README.md' '.gitignore' 'web-ext-artifacts/**'",
+    "start": "web-ext run --source-dir .",
+    "build": "web-ext build --overwrite-dest --source-dir . --ignore-files 'node_modules/**' 'test' 'test/**' 'package.json' 'package-lock.json' 'README.md' '.gitignore' 'web-ext-artifacts/**' 'CHANGELOG.md' 'CODE_OF_CONDUCT.md' 'CONTRIBUTING.md' 'CREDITS.md' 'PRIVACY.md' 'SECURITY.md' '.editorconfig' '.github/**'"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "web-ext": "^10.10.0"
+  }
+}

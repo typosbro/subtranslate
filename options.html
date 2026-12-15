@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Subtranslate settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="page-head">
+        <div class="brand">
+          <img src="icons/icon-48.png" alt="" width="44" height="44" />
+          <div>
+            <h1>Subtranslate</h1>
+            <p>Page, selection, and image translation with your OpenCode Go key.</p>
+          </div>
+        </div>
+      </header>
+
+      <main>
+        <section class="card">
+          <h2>OpenCode Go</h2>
+          <label class="field">
+            <span>Personal API key</span>
+            <div class="key-row">
+              <input
+                id="apiKey"
+                type="password"
+                placeholder="oc_sk_..."
+                autocomplete="off"
+                spellcheck="false"
+              />
+              <button id="toggleKey" class="secondary" type="button">Show</button>
+            </div>
+          </label>
+
+          <div class="actions">
+            <button id="saveKey" class="primary" type="button">Save key</button>
+            <button id="testKey" class="secondary" type="button">Test model</button>
+            <button id="clearKey" class="danger" type="button">Remove</button>
+          </div>
+
+          <p id="keyStatus" class="status" aria-live="polite"></p>
+
+          <p class="help">
+            Create a <strong>Models only</strong> personal API key in
+            <a href="https://opencode.ai/console" target="_blank" rel="noreferrer">
+              OpenCode Console → Account → Personal API keys
+            </a>. The key stays in this Firefox profile and is only sent to
+            <code>opencode.ai</code>.
+          </p>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Model</h2>
+              <p class="sub">Sorted cheapest output price first.</p>
+            </div>
+            <button id="loadModels" class="secondary" type="button">Load models</button>
+          </div>
+
+          <select id="model" aria-label="Model"></select>
+          <p id="modelMeta" class="meta"></p>
+          <p id="modelDesc" class="desc"></p>
+
+          <p class="hint">
+            <span class="star">★</span> marks models at or below $0.60 per 1M output tokens.
+            Fast flash models are usually the best value for translation. Contributor models
+            have separate data terms. Models whose details show <strong>image input</strong>
+            can OCR images; otherwise a cheap vision fallback is used. Model prices and
+            availability come from the Go model list.
+          </p>
+        </section>
+
+        <section class="card">
+          <h2>Translation</h2>
+          <label class="field">
+            <span>Target language</span>
+            <select id="targetLang"></select>
+          </label>
+          <p class="hint">
+            Translations are inserted below each paragraph. Only text near the viewport is
+            translated, and results are cached locally, so long pages don't burn tokens all
+            at once.
+          </p>
+        </section>
+
+        <section class="card about">
+          <h2>About</h2>
+          <p>
+            Subtranslate is a local Firefox extension. It sends page text, selected text, or
+            a requested image to OpenCode Go using your key; it has no analytics and no server
+            of its own. Translation is on-demand; only trigger it on pages you're comfortable
+            sending to the provider.
+          </p>
+          <p>
+            For quick translation without context menus or page copy shortcuts: select text
+            and click the floating <strong>Translate</strong> button, or hover a large image
+            and click <strong>Image</strong>. The result opens in a selectable side panel.
+            Double-click translated page text to copy it through the extension.
+          </p>
+          <p class="hint">
+            OpenCode Go is intended for coding-agent traffic. Page translation is not a
+            typical coding request, so use this for personal experiments and check the Go
+            terms before distributing it to other people.
+          </p>
+          <p class="hint">
+            Version 0.2.0 · Firefox MV3 · MIT licensed. Inspired by
+            <a href="https://github.com/FilipePS/Traduzir-paginas-web" target="_blank" rel="noreferrer">TWP</a>
+            and
+            <a href="https://immersivetranslate.com/" target="_blank" rel="noreferrer">Immersive Translate</a>;
+            not affiliated with either project.
+          </p>
+        </section>
+      </main>
+    </div>
+
+    <script src="lib/models.js"></script>
+    <script src="shared.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

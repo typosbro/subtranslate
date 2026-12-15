@@ -1,0 +1,55 @@
+{
+  "manifest_version": 3,
+  "name": "Subtranslate — OpenCode Go",
+  "version": "0.2.0",
+  "description": "Bilingual page, selection, and image translation using your own OpenCode Go API key.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "subtranslate@typosbro.dev",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["websiteContent", "authenticationInfo"]
+      }
+    }
+  },
+  "permissions": ["storage", "scripting", "activeTab", "clipboardWrite"],
+  "host_permissions": ["https://opencode.ai/*", "<all_urls>"],
+  "background": {
+    "scripts": ["lib/models.js", "lib/parser.js", "background.js"]
+  },
+  "action": {
+    "default_title": "Subtranslate",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "96": "icons/icon-96.png"
+    }
+  },
+  "icons": {
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "96": "icons/icon-96.png",
+    "128": "icons/icon-128.png"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": true
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ],
+  "commands": {
+    "toggle-translation": {
+      "suggested_key": {
+        "default": "Alt+Shift+T"
+      },
+      "description": "Translate or restore the current page"
+    }
+  }
+}

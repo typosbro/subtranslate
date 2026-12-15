@@ -1,0 +1,71 @@
+name: Bug report
+description: Something isn't translating, a page breaks, or the UI misbehaves.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. Please don't include API keys or private page text.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the actual behavior and what you expected.
+    validations:
+      required: true
+  - type: input
+    id: page-url
+    attributes:
+      label: Page URL (if relevant)
+      placeholder: https://example.com/article
+  - type: input
+    id: firefox
+    attributes:
+      label: Firefox version
+      placeholder: e.g. 146.0
+    validations:
+      required: true
+  - type: input
+    id: extension
+    attributes:
+      label: Subtranslate version
+      placeholder: e.g. 0.2.0
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Which mode?
+      options:
+        - Page translation
+        - Selection translation
+        - Image translation
+        - Copy / clipboard
+        - Settings / models
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: model
+    attributes:
+      label: Model
+      placeholder: e.g. hy4-flash
+  - type: textarea
+    id: console
+    attributes:
+      label: Console or error message
+      description: Browser console errors, popup error text, or HTTP status.
+      render: shell
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Drag screenshots here if they help show the issue.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checks
+      options:
+        - label: I removed API keys and private page content from this report.
+          required: true
