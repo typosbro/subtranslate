@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Subtranslate — OpenCode Go",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Bilingual page, selection, and image translation using your own OpenCode Go API key.",
   "browser_specific_settings": {
     "gecko": {
@@ -15,7 +15,7 @@
   "permissions": ["storage", "scripting", "activeTab", "clipboardWrite"],
   "host_permissions": ["https://opencode.ai/*", "<all_urls>"],
   "background": {
-    "scripts": ["lib/models.js", "lib/parser.js", "background.js"]
+    "scripts": ["background.js"]
   },
   "action": {
     "default_title": "Subtranslate",

@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-
-await import("../lib/models.js");
-
-const { normalizeModels, isCheap, formatPrice, formatContext, shortSummary } =
-  globalThis.SubtranslateModels;
+import {
+  formatContext,
+  formatPrice,
+  isCheap,
+  normalizeModels,
+  shortSummary
+} from "../src/lib/models";
 
 const payload = {
   object: "list",
@@ -68,15 +70,18 @@ test("filters embeddings and free-only models, sorts cheapest first", () => {
     models.map((model) => model.id),
     ["cheap-chat", "expensive-chat"]
   );
-  assert.equal(models[0].inputPrice, 0.07);
-  assert.equal(models[0].outputPrice, 0.281);
-  assert.equal(models[0].goMonthly, 100);
-  assert.equal(models[0].featured, true);
-  assert.equal(models[0].vision, true);
+  const cheap = models[0];
+  assert.ok(cheap);
+  assert.equal(cheap.inputPrice, 0.07);
+  assert.equal(cheap.outputPrice, 0.281);
+  assert.equal(cheap.goMonthly, 100);
+  assert.equal(cheap.featured, true);
+  assert.equal(cheap.vision, true);
 });
 
 test("cheap threshold and formatting", () => {
   const [cheap] = normalizeModels(payload);
+  assert.ok(cheap);
   assert.equal(isCheap(cheap), true);
   assert.equal(formatPrice(0.07), "$0.07");
   assert.equal(formatPrice(0.281), "$0.28");

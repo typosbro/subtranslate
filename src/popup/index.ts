@@ -1,41 +1,76 @@
-"use strict";
+import { errorMessage } from "../lib/errors";
+import { isCheap, type Model } from "../lib/models";
+import {
+  defaultTargetLang,
+  getModel,
+  LANGS,
+  modelMeta,
+  modelOptionLabel,
+  normalizeTargetLang,
+  pickDefaultModel
+} from "../ui/shared";
+import {
+  isRecord,
+  type ContentStatus,
+  type FetchModelsResult,
+  type Settings
+} from "../types";
 
-const UI = globalThis.SubtranslateUI;
-const Models = globalThis.SubtranslateModels;
+interface PopupElements {
+  statusDot: HTMLElement;
+  setupPanel: HTMLElement;
+  mainPanel: HTMLElement;
+  statusText: HTMLElement;
+  progressText: HTMLElement;
+  model: HTMLSelectElement;
+  modelMeta: HTMLElement;
+  targetLang: HTMLSelectElement;
+  toggle: HTMLButtonElement;
+  refreshModels: HTMLButtonElement;
+  errorText: HTMLElement;
+  openOptions: HTMLButtonElement;
+  openOptionsLink: HTMLButtonElement;
+}
 
-const els = {
-  statusDot: document.getElementById("statusDot"),
-  setupPanel: document.getElementById("setupPanel"),
-  mainPanel: document.getElementById("mainPanel"),
-  statusText: document.getElementById("statusText"),
-  progressText: document.getElementById("progressText"),
-  model: document.getElementById("model"),
-  modelMeta: document.getElementById("modelMeta"),
-  targetLang: document.getElementById("targetLang"),
-  toggle: document.getElementById("toggle"),
-  refreshModels: document.getElementById("refreshModels"),
-  errorText: document.getElementById("errorText"),
-  openOptions: document.getElementById("openOptions"),
-  openOptionsLink: document.getElementById("openOptionsLink")
+function byId<T extends HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing element #${id}`);
+  return element as T;
+}
+
+const els: PopupElements = {
+  statusDot: byId("statusDot"),
+  setupPanel: byId("setupPanel"),
+  mainPanel: byId("mainPanel"),
+  statusText: byId("statusText"),
+  progressText: byId("progressText"),
+  model: byId<HTMLSelectElement>("model"),
+  modelMeta: byId("modelMeta"),
+  targetLang: byId<HTMLSelectElement>("targetLang"),
+  toggle: byId<HTMLButtonElement>("toggle"),
+  refreshModels: byId<HTMLButtonElement>("refreshModels"),
+  errorText: byId("errorText"),
+  openOptions: byId<HTMLButtonElement>("openOptions"),
+  openOptionsLink: byId<HTMLButtonElement>("openOptionsLink")
 };
 
-let activeTabId = null;
-let settings = {};
-let models = [];
-let pollTimer = null;
+let activeTabId: number | null = null;
+let settings: Settings = {};
+let models: Model[] = [];
+let pollTimer: ReturnType<typeof setInterval> | null = null;
 let statusBusy = false;
 let uiError = "";
 let statusError = "";
 let loadingModels = false;
 
-init().catch((error) => {
-  showError(error && error.message ? error.message : String(error));
+init().catch((error: unknown) => {
+  showError(errorMessage(error));
 });
 
-async function init() {
+async function init(): Promise<void> {
   const tabs = await browser.tabs.query({ active: true, currentWindow: true });
-  const tab = tabs && tabs[0];
-  activeTabId = tab && tab.id ? tab.id : null;
+  const tab = tabs[0];
+  activeTabId = tab?.id ?? null;
 
   await readSettings();
   fillLanguages();
@@ -64,8 +99,12 @@ async function init() {
     await togglePage();
   });
 
-  els.openOptions.addEventListener("click", openOptions);
-  els.openOptionsLink.addEventListener("click", openOptions);
+  els.openOptions.addEventListener("click", () => {
+    void openOptions();
+  });
+  els.openOptionsLink.addEventListener("click", () => {
+    void openOptions();
+  });
 
   browser.storage.onChanged.addListener(async (changes, area) => {
     if (area !== "local") return;
@@ -87,35 +126,37 @@ async function init() {
     fillLanguages();
     fillModels();
     renderVisibility();
-    updateStatus();
+    void updateStatus();
   });
 
   if (settings.apiKey && !models.length) {
     await loadModels(false);
   }
 
-  updateStatus();
-  pollTimer = setInterval(updateStatus, 900);
+  void updateStatus();
+  pollTimer = setInterval(() => {
+    void updateStatus();
+  }, 900);
   window.addEventListener("unload", () => {
     if (pollTimer) clearInterval(pollTimer);
   });
 }
 
-async function readSettings() {
-  settings = await browser.storage.local.get([
+async function readSettings(): Promise<void> {
+  settings = (await browser.storage.local.get([
     "apiKey",
     "model",
     "targetLang",
     "models",
     "modelsFetchedAt",
     "modelsKey"
-  ]);
+  ])) as Settings;
 
   if (!settings.targetLang) {
-    settings.targetLang = UI.defaultTargetLang();
+    settings.targetLang = defaultTargetLang();
     await browser.storage.local.set({ targetLang: settings.targetLang });
   } else {
-    const normalized = UI.normalizeTargetLang(settings.targetLang) || settings.targetLang;
+    const normalized = normalizeTargetLang(settings.targetLang) || settings.targetLang;
     if (normalized !== settings.targetLang) {
       settings.targetLang = normalized;
       await browser.storage.local.set({ targetLang: normalized });
@@ -125,11 +166,11 @@ async function readSettings() {
   models = Array.isArray(settings.models) ? settings.models : [];
 }
 
-function fillLanguages() {
-  const current = UI.normalizeTargetLang(settings.targetLang) || UI.defaultTargetLang();
+function fillLanguages(): void {
+  const current = normalizeTargetLang(settings.targetLang ?? "") || defaultTargetLang();
   els.targetLang.replaceChildren();
 
-  for (const lang of UI.LANGS) {
+  for (const lang of LANGS) {
     const option = document.createElement("option");
     option.value = lang.code;
     option.textContent = lang.name;
@@ -143,7 +184,7 @@ function fillLanguages() {
   }
 }
 
-function fillModels() {
+function fillModels(): void {
   const current = settings.model || "";
   els.model.replaceChildren();
 
@@ -167,12 +208,12 @@ function fillModels() {
   for (const model of models) {
     const option = document.createElement("option");
     option.value = model.id;
-    option.textContent = UI.modelOptionLabel(model);
+    option.textContent = modelOptionLabel(model);
     option.title = model.description || model.name;
     els.model.appendChild(option);
   }
 
-  const selected = UI.pickDefaultModel(models, current);
+  const selected = pickDefaultModel(models, current);
   els.model.value = selected;
 
   if (selected && selected !== current) {
@@ -184,8 +225,8 @@ function fillModels() {
   updateToggleState();
 }
 
-function renderModelMeta() {
-  const model = UI.getModel(models, els.model.value || settings.model || "");
+function renderModelMeta(): void {
+  const model = getModel(models, els.model.value || settings.model || "");
   if (!model) {
     els.modelMeta.textContent = models.length
       ? "Choose a model."
@@ -193,30 +234,30 @@ function renderModelMeta() {
     return;
   }
 
-  els.modelMeta.textContent = UI.modelMeta(model);
-  els.modelMeta.classList.toggle("cheap", Models.isCheap(model));
+  els.modelMeta.textContent = modelMeta(model);
+  els.modelMeta.classList.toggle("cheap", isCheap(model));
 }
 
-function renderVisibility() {
+function renderVisibility(): void {
   const hasKey = !!settings.apiKey;
   els.setupPanel.classList.toggle("hidden", hasKey);
   els.mainPanel.classList.toggle("hidden", !hasKey);
   if (!hasKey) setDot("");
 }
 
-function updateToggleState() {
+function updateToggleState(): void {
   const hasKey = !!settings.apiKey;
   const hasModel = !!els.model.value || !!settings.model;
   const hasTarget = !!settings.targetLang;
   els.toggle.disabled = !hasKey || !hasModel || !hasTarget;
 }
 
-function showError(message) {
+function showError(message: string): void {
   uiError = message || "";
   renderError();
 }
 
-function renderError() {
+function renderError(): void {
   const message = uiError || statusError;
   if (message) {
     els.errorText.textContent = message;
@@ -227,7 +268,7 @@ function renderError() {
   }
 }
 
-function setDot(state) {
+function setDot(state: "busy" | "active" | "error" | ""): void {
   els.statusDot.className = "dot" + (state ? " " + state : "");
   els.statusDot.title =
     state === "busy"
@@ -239,14 +280,16 @@ function setDot(state) {
           : "Idle";
 }
 
-async function updateStatus() {
+async function updateStatus(): Promise<void> {
   if (statusBusy || !settings.apiKey || !activeTabId) return;
   statusBusy = true;
 
   try {
-    const status = await browser.tabs.sendMessage(activeTabId, { type: "getStatus" });
+    const status = (await browser.tabs.sendMessage(activeTabId, {
+      type: "getStatus"
+    })) as ContentStatus;
     renderStatus(status);
-  } catch (error) {
+  } catch {
     els.statusText.textContent = "Ready to translate";
     els.progressText.textContent = "Click the button to start";
     setDot("");
@@ -258,7 +301,7 @@ async function updateStatus() {
   }
 }
 
-function renderStatus(status) {
+function renderStatus(status: ContentStatus): void {
   if (!status || !status.ok) {
     els.statusText.textContent = "Not available on this page";
     els.progressText.textContent = "";
@@ -289,7 +332,9 @@ function renderStatus(status) {
         : "";
   } else {
     els.statusText.textContent = "Not translated";
-    els.progressText.textContent = total ? translated + "/" + total + " kept" : "";
+    els.progressText.textContent = total
+      ? translated + "/" + total + " kept"
+      : "";
   }
 
   els.toggle.textContent = active ? "Show original" : "Translate this page";
@@ -299,7 +344,7 @@ function renderStatus(status) {
   updateToggleState();
 }
 
-async function togglePage() {
+async function togglePage(): Promise<void> {
   if (!activeTabId) {
     showError("No active tab.");
     return;
@@ -320,10 +365,14 @@ async function togglePage() {
 
   try {
     await ensureContentScript();
-    const status = await browser.tabs.sendMessage(activeTabId, { type: "toggle" });
+    const status = (await browser.tabs.sendMessage(activeTabId, {
+      type: "toggle"
+    })) as ContentStatus;
     renderStatus(status);
-    setTimeout(updateStatus, 250);
-  } catch (error) {
+    setTimeout(() => {
+      void updateStatus();
+    }, 250);
+  } catch {
     showError(
       "This page cannot be translated. Try a normal http(s) page, or reload after installing the extension."
     );
@@ -333,13 +382,15 @@ async function togglePage() {
   }
 }
 
-async function ensureContentScript() {
+async function ensureContentScript(): Promise<void> {
   if (!activeTabId) throw new Error("No active tab.");
 
   try {
-    const pong = await browser.tabs.sendMessage(activeTabId, { type: "ping" });
-    if (pong && pong.ok) return;
-  } catch (error) {
+    const pong: unknown = await browser.tabs.sendMessage(activeTabId, {
+      type: "ping"
+    });
+    if (isRecord(pong) && pong.ok === true) return;
+  } catch {
     // Inject below.
   }
 
@@ -348,10 +399,10 @@ async function ensureContentScript() {
     files: ["content.js"]
   });
 
-  await new Promise((resolve) => setTimeout(resolve, 120));
+  await new Promise<void>((resolve) => setTimeout(resolve, 120));
 }
 
-async function loadModels(force) {
+async function loadModels(force: boolean): Promise<void> {
   if (!settings.apiKey) {
     showError("Add your OpenCode Go API key in Settings first.");
     return;
@@ -364,14 +415,14 @@ async function loadModels(force) {
   renderError();
 
   try {
-    const result = await browser.runtime.sendMessage({
+    const result = (await browser.runtime.sendMessage({
       type: "fetchModels",
       apiKey: settings.apiKey,
-      force: !!force
-    });
+      force
+    })) as FetchModelsResult;
 
-    if (!result || !result.ok) {
-      throw new Error((result && result.error) || "Could not load models.");
+    if (!result?.ok) {
+      throw new Error(result?.error || "Could not load models.");
     }
 
     models = Array.isArray(result.models) ? result.models : [];
@@ -380,14 +431,12 @@ async function loadModels(force) {
       modelsFetchedAt: result.fetchedAt || Date.now()
     });
 
-    if (result.warning) {
-      uiError = result.warning;
-    }
+    if (result.warning) uiError = result.warning;
 
     fillModels();
     renderError();
-  } catch (error) {
-    uiError = error && error.message ? error.message : String(error);
+  } catch (error: unknown) {
+    uiError = errorMessage(error);
     renderError();
   } finally {
     loadingModels = false;
@@ -396,7 +445,7 @@ async function loadModels(force) {
   }
 }
 
-async function openOptions() {
+async function openOptions(): Promise<void> {
   try {
     await browser.runtime.openOptionsPage();
   } finally {

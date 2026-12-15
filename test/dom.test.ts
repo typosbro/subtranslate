@@ -3,11 +3,67 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { JSDOM } from "jsdom";
+import type {
+  ContentRequest,
+  ContentStatus,
+  PortEvent,
+  PortRequest,
+  Settings,
+  TranslateBatchRequest
+} from "../src/types";
 
-const contentScript = await readFile(new URL("../content.js", import.meta.url), "utf8");
+const contentScript = await readFile(
+  new URL("../dist/content.js", import.meta.url),
+  "utf8"
+);
 
-function makePort() {
-  const port = {
+interface MockPort {
+  posted: PortRequest[];
+  disconnected: boolean;
+  messageListener: ((message: PortEvent) => void) | null;
+  disconnectListener: (() => void) | null;
+  onMessage: {
+    addListener(fn: (message: PortEvent) => void): void;
+  };
+  onDisconnect: {
+    addListener(fn: () => void): void;
+  };
+  postMessage(message: PortRequest): void;
+  disconnect(): void;
+  send(message: PortEvent): void;
+}
+
+interface BrowserMock {
+  storage: {
+    local: {
+      get(keys: string | string[]): Promise<Record<string, unknown>>;
+      set(): Promise<void>;
+      remove(): Promise<void>;
+    };
+  };
+  runtime: {
+    onMessage: {
+      addListener(fn: (message: unknown) => unknown): void;
+    };
+    connect(): MockPort;
+    sendMessage(message: unknown): Promise<unknown>;
+  };
+}
+
+interface HarnessOptions {
+  sendMessage?: (message: unknown) => Promise<unknown>;
+}
+
+interface Harness {
+  dom: JSDOM;
+  window: Window & typeof globalThis;
+  port: MockPort;
+  readonly uiShadow: ShadowRoot | null;
+  send(message: ContentRequest): Promise<ContentStatus>;
+}
+
+function makePort(): MockPort {
+  const port: MockPort = {
     posted: [],
     disconnected: false,
     messageListener: null,
@@ -27,29 +83,35 @@ function makePort() {
     },
     disconnect() {
       port.disconnected = true;
-      if (port.disconnectListener) port.disconnectListener(port);
+      port.disconnectListener?.();
     },
     send(message) {
-      if (port.messageListener) port.messageListener(message);
+      port.messageListener?.(message);
     }
   };
   return port;
 }
 
-function createHarness(html, settings, options = {}) {
+function createHarness(
+  html: string,
+  settings: Settings,
+  options: HarnessOptions = {}
+): Harness {
   const dom = new JSDOM(html, {
     url: "https://example.com/article",
     pretendToBeVisual: true,
     runScripts: "outside-only"
   });
 
-  const { window } = dom;
+  const window = dom.window as unknown as Window & typeof globalThis;
   const port = makePort();
-  let messageListener = null;
-  let uiShadow = null;
+  let messageListener: ((message: unknown) => unknown) | null = null;
+  let uiShadow: ShadowRoot | null = null;
 
   const originalAttachShadow = window.Element.prototype.attachShadow;
-  window.Element.prototype.attachShadow = function attachShadow(init) {
+  window.Element.prototype.attachShadow = function attachShadow(
+    init: ShadowRootInit
+  ): ShadowRoot {
     const shadow = originalAttachShadow.call(this, init);
     if (this.id === "subtranslate-ui") uiShadow = shadow;
     return shadow;
@@ -63,17 +125,19 @@ function createHarness(html, settings, options = {}) {
     }
   });
   window.Element.prototype.getClientRects = function getClientRects() {
-    return [{ width: 100, height: 20 }];
+    return [{ width: 100, height: 20 }] as unknown as DOMRectList;
   };
   window.crypto.randomUUID = randomUUID;
 
-  window.browser = {
+  const browser: BrowserMock = {
     storage: {
       local: {
         async get(keys) {
           const list = Array.isArray(keys) ? keys : [keys];
-          const result = {};
-          for (const key of list) result[key] = settings[key];
+          const result: Record<string, unknown> = {};
+          for (const key of list) {
+            result[key] = (settings as Record<string, unknown>)[key];
+          }
           return result;
         },
         async set() {},
@@ -89,9 +153,11 @@ function createHarness(html, settings, options = {}) {
       connect() {
         return port;
       },
-      sendMessage: options.sendMessage || (async () => ({ ok: true }))
+      sendMessage:
+        options.sendMessage ?? (async () => ({ ok: true }))
     }
   };
+  (window as unknown as { browser: BrowserMock }).browser = browser;
 
   window.eval(contentScript);
 
@@ -104,13 +170,27 @@ function createHarness(html, settings, options = {}) {
     },
     send(message) {
       assert.ok(messageListener, "content script registered a message listener");
-      return messageListener(message);
+      return Promise.resolve(messageListener(message)) as Promise<ContentStatus>;
     }
   };
 }
 
-function wait(ms) {
+function wait(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function batchRequest(port: MockPort): TranslateBatchRequest | undefined {
+  return port.posted.find(
+    (message): message is TranslateBatchRequest =>
+      message.type === "translateBatch"
+  );
+}
+
+function batchRequests(port: MockPort): TranslateBatchRequest[] {
+  return port.posted.filter(
+    (message): message is TranslateBatchRequest =>
+      message.type === "translateBatch"
+  );
 }
 
 test("extracts blocks, translates them, and removes translations on stop", async () => {
@@ -133,7 +213,7 @@ test("extracts blocks, translates them, and removes translations on stop", async
 
   await wait(300);
 
-  const request = harness.port.posted.find((message) => message.type === "translateBatch");
+  const request = batchRequest(harness.port);
   assert.ok(request, "a translation batch was posted");
   assert.equal(request.blocks.length, 2);
   assert.equal(request.model, "hy4-flash");
@@ -152,12 +232,21 @@ test("extracts blocks, translates them, and removes translations on stop", async
 
   await wait(50);
 
-  const one = harness.window.document.querySelector('[data-test="one"]');
-  const two = harness.window.document.querySelector('[data-test="two"]');
+  const one = harness.window.document.querySelector<HTMLElement>(
+    '[data-test="one"]'
+  );
+  const two = harness.window.document.querySelector<HTMLElement>(
+    '[data-test="two"]'
+  );
+  assert.ok(one?.nextElementSibling);
+  assert.ok(two?.nextElementSibling);
   assert.equal(one.nextElementSibling.className, "llmtr-block");
   assert.equal(one.nextElementSibling.textContent, "ES: Hello world");
   assert.equal(two.nextElementSibling.className, "llmtr-block");
-  assert.equal(two.nextElementSibling.textContent, "ES: This is the second paragraph.");
+  assert.equal(
+    two.nextElementSibling.textContent,
+    "ES: This is the second paragraph."
+  );
 
   const translated = await harness.send({ type: "getStatus" });
   assert.equal(translated.translated, 2);
@@ -165,7 +254,10 @@ test("extracts blocks, translates them, and removes translations on stop", async
 
   const stopped = await harness.send({ type: "toggle" });
   assert.equal(stopped.active, false);
-  assert.equal(harness.window.document.querySelectorAll(".llmtr-block").length, 0);
+  assert.equal(
+    harness.window.document.querySelectorAll(".llmtr-block").length,
+    0
+  );
   assert.equal(harness.port.disconnected, true);
 
   harness.window.close();
@@ -193,7 +285,7 @@ test("translates div-based text and skips nested containers", async () => {
   assert.equal(started.active, true);
   await wait(300);
 
-  const request = harness.port.posted.find((message) => message.type === "translateBatch");
+  const request = batchRequest(harness.port);
   assert.ok(request, "a translation batch was posted");
   const texts = request.blocks.map((block) => block.text);
 
@@ -214,6 +306,7 @@ test("translates open shadow DOM content and removes it on stop", async () => {
   );
 
   const host = harness.window.document.getElementById("host");
+  assert.ok(host);
   const shadow = host.attachShadow({ mode: "open" });
   const paragraph = harness.window.document.createElement("p");
   paragraph.textContent = "This paragraph lives inside a shadow root.";
@@ -222,7 +315,7 @@ test("translates open shadow DOM content and removes it on stop", async () => {
   await harness.send({ type: "toggle" });
   await wait(300);
 
-  const request = harness.port.posted.find((message) => message.type === "translateBatch");
+  const request = batchRequest(harness.port);
   assert.ok(request, "a translation batch was posted");
   assert.ok(request.blocks.some((block) => block.text.includes("shadow root")));
 
@@ -240,7 +333,7 @@ test("translates open shadow DOM content and removes it on stop", async () => {
 
   const translated = shadow.querySelector(".llmtr-block");
   assert.ok(translated, "translation was inserted into the shadow root");
-  assert.match(translated.textContent, /shadow root/);
+  assert.match(translated.textContent ?? "", /shadow root/);
 
   await harness.send({ type: "stop" });
   assert.equal(shadow.querySelectorAll(".llmtr-block").length, 0);
@@ -261,23 +354,28 @@ test("selection button opens the side panel without copy or context menus", asyn
     }
   );
 
-  harness.window.Range.prototype.getBoundingClientRect = function getBoundingClientRect() {
-    return {
-      left: 100,
-      top: 100,
-      right: 260,
-      bottom: 120,
-      width: 160,
-      height: 20,
-      x: 100,
-      y: 100
+  harness.window.Range.prototype.getBoundingClientRect =
+    function getBoundingClientRect() {
+      return {
+        left: 100,
+        top: 100,
+        right: 260,
+        bottom: 120,
+        width: 160,
+        height: 20,
+        x: 100,
+        y: 100
+      } as DOMRect;
     };
-  };
 
-  const paragraph = harness.window.document.querySelector('[data-test="selection"]');
+  const paragraph = harness.window.document.querySelector<HTMLElement>(
+    '[data-test="selection"]'
+  );
+  assert.ok(paragraph);
   const range = harness.window.document.createRange();
   range.selectNodeContents(paragraph);
   const selection = harness.window.getSelection();
+  assert.ok(selection);
   selection.removeAllRanges();
   selection.addRange(range);
 
@@ -295,7 +393,9 @@ test("selection button opens the side panel without copy or context menus", asyn
   const uiHost = harness.window.document.getElementById("subtranslate-ui");
   assert.ok(uiHost, "selection UI host was created");
   assert.ok(harness.uiShadow, "closed shadow root was created");
-  const button = harness.uiShadow.querySelector(".selection-button.visible");
+  const button = harness.uiShadow.querySelector<HTMLButtonElement>(
+    ".selection-button.visible"
+  );
   assert.ok(button, "selection button is visible");
 
   button.click();
@@ -304,19 +404,19 @@ test("selection button opens the side panel without copy or context menus", asyn
   const panel = harness.uiShadow.querySelector(".panel.open");
   assert.ok(panel, "translation panel opened");
   const body = panel.querySelector(".text");
-  assert.equal(body.textContent, "Oración seleccionable.");
+  assert.equal(body?.textContent, "Oración seleccionable.");
 
   harness.window.close();
 });
 
 test("image translation opens a panel with the vision result", async () => {
-  let sentMessage = null;
+  let sentMessage: Record<string, unknown> | null = null;
   const harness = createHarness(
     `<!doctype html><html><body><p>Image page</p></body></html>`,
     { apiKey: "oc_sk_test", model: "hy4-flash", targetLang: "es" },
     {
       sendMessage: async (message) => {
-        sentMessage = message;
+        sentMessage = message as Record<string, unknown>;
         return {
           ok: true,
           text: "Texto traducido de la imagen.",
@@ -332,19 +432,21 @@ test("image translation opens a panel with the vision result", async () => {
   });
   await wait(60);
 
-  assert.ok(sentMessage, "image request was sent to the background");
-  assert.equal(sentMessage.type, "translateImage");
-  assert.equal(sentMessage.srcUrl, "https://example.com/chart.png");
+  const sent = sentMessage as Record<string, unknown> | null;
+  assert.ok(sent, "image request was sent to the background");
+  assert.equal(sent.type, "translateImage");
+  assert.equal(sent.srcUrl, "https://example.com/chart.png");
 
   const uiHost = harness.window.document.getElementById("subtranslate-ui");
   assert.ok(uiHost, "image UI host was created");
+  assert.ok(harness.uiShadow);
   const panel = harness.uiShadow.querySelector(".panel.open");
   assert.ok(panel, "image panel opened");
   assert.equal(
-    panel.querySelector(".text").textContent,
+    panel.querySelector(".text")?.textContent,
     "Texto traducido de la imagen."
   );
-  assert.match(panel.querySelector(".meta").textContent, /hy4-flash/);
+  assert.match(panel.querySelector(".meta")?.textContent ?? "", /hy4-flash/);
 
   harness.window.close();
 });
@@ -357,6 +459,7 @@ test("refuses to start without an API key", async () => {
 
   const status = await harness.send({ type: "toggle" });
   assert.equal(status.active, false);
+  assert.ok(status.error);
   assert.match(status.error, /API key/i);
   assert.equal(harness.port.posted.length, 0);
 
@@ -372,7 +475,7 @@ test("re-queues a block when an SPA removes the translation node", async () => {
   await harness.send({ type: "toggle" });
   await wait(300);
 
-  const firstRequest = harness.port.posted.find((message) => message.type === "translateBatch");
+  const firstRequest = batchRequest(harness.port);
   assert.ok(firstRequest);
   for (const block of firstRequest.blocks) {
     harness.port.send({
@@ -386,17 +489,22 @@ test("re-queues a block when an SPA removes the translation node", async () => {
   harness.port.send({ type: "batchDone", requestId: firstRequest.requestId });
   await wait(80);
 
-  const paragraph = harness.window.document.querySelector('[data-test="one"]');
+  const paragraph = harness.window.document.querySelector<HTMLElement>(
+    '[data-test="one"]'
+  );
+  assert.ok(paragraph?.nextElementSibling);
   const translated = paragraph.nextElementSibling;
   assert.equal(translated.className, "llmtr-block");
   translated.remove();
 
   await wait(800);
 
-  const requests = harness.port.posted.filter((message) => message.type === "translateBatch");
+  const requests = batchRequests(harness.port);
   assert.ok(requests.length >= 2, "the removed translation was re-requested");
+  const second = requests[1];
+  assert.ok(second);
   assert.ok(
-    requests[1].blocks.some((block) => block.text.includes("will be translated")),
+    second.blocks.some((block) => block.text.includes("will be translated")),
     "the source block was re-queued"
   );
 
@@ -413,7 +521,7 @@ test("SPA-added blocks are queued by the mutation observer", async () => {
   await harness.send({ type: "toggle" });
   await wait(300);
 
-  const firstRequest = harness.port.posted.find((message) => message.type === "translateBatch");
+  const firstRequest = batchRequest(harness.port);
   assert.ok(firstRequest);
   for (const block of firstRequest.blocks) {
     harness.port.send({
@@ -434,9 +542,11 @@ test("SPA-added blocks are queued by the mutation observer", async () => {
 
   await wait(700);
 
-  const requests = harness.port.posted.filter((message) => message.type === "translateBatch");
+  const requests = batchRequests(harness.port);
   assert.equal(requests.length, 2);
-  assert.ok(requests[1].blocks.some((block) => block.text.includes("SPA")));
+  const second = requests[1];
+  assert.ok(second);
+  assert.ok(second.blocks.some((block) => block.text.includes("SPA")));
 
   await harness.send({ type: "stop" });
   harness.window.close();

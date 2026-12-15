@@ -33,14 +33,23 @@ No source code from those projects is included. See
 
 ## Install (temporary, development)
 
+The extension source is strict TypeScript and needs a build:
+
+```bash
+pnpm install
+pnpm run build
+```
+
+Then:
+
 1. Open Firefox.
 2. Go to `about:debugging#/runtime/this-firefox`.
 3. Click **Load Temporary Add-on…**.
-4. Select `manifest.json` in this folder.
+4. Select `dist/manifest.json`.
 
 Temporary add-ons are removed when Firefox restarts. For a persistent install,
 package and sign the extension through [addons.mozilla.org](https://addons.mozilla.org/)
-or use `web-ext run` during development.
+or use `pnpm run start` during development.
 
 Prebuilt unsigned zips are attached to [GitHub
 releases](https://github.com/typosbro/subtranslate/releases); they are for
@@ -48,7 +57,7 @@ temporary loading/development, not normal Firefox installation.
 
 The first time you install, reload any open page once so the content script is
 present. If you publish a signed build, change the placeholder
-`browser_specific_settings.gecko.id` in `manifest.json` first.
+`browser_specific_settings.gecko.id` in `public/manifest.json` first.
 
 ## Get an API key
 
@@ -217,34 +226,43 @@ MIT. See [LICENSE](LICENSE).
 
 ## Development
 
-No build step. Plain JavaScript, loaded directly by Firefox.
-
-This project uses **pnpm**.
+The source is **strict TypeScript** (`strict`, `noUncheckedIndexedAccess`,
+`noUnusedLocals`, `noUnusedParameters`) bundled with esbuild. This project uses
+**pnpm**.
 
 ```bash
-pnpm install             # jsdom + web-ext dev tools
-pnpm test                # parser, model-normalization, and DOM tests
-pnpm run lint            # web-ext lint
-pnpm run start           # web-ext run, opens a Firefox profile with the add-on
-pnpm run build           # unsigned zip in web-ext-artifacts/
+pnpm install             # TypeScript, esbuild, jsdom, web-ext
+pnpm run typecheck       # tsc --noEmit for src + tests
+pnpm test                # builds dist/ then runs the TypeScript tests
+pnpm run lint            # builds dist/ then runs web-ext lint
+pnpm run start           # builds dist/ and launches web-ext run
+pnpm run build           # builds the loadable extension in dist/
+pnpm run package         # builds an unsigned zip in web-ext-artifacts/
 ```
 
 The built zip is unsigned. For a normal Firefox install you need to sign it
-through AMO; for development use **Load Temporary Add-on** or `pnpm run start`.
+through AMO; for development use **Load Temporary Add-on** on
+`dist/manifest.json` or `pnpm run start`.
 
 Files:
 
 ```
-manifest.json
-background.js            API calls, SSE streaming, cache, model fetching
-content.js               DOM/shadow extraction, batching, selection/image UI
-popup.html/.css/.js      toolbar UI + model picker
-options.html/.css/.js    API key and model settings
-shared.js                language list + model-picker formatting
-lib/models.js            model-list normalization and price formatting
-lib/parser.js            streaming marker parser
-test/                    node:test unit + jsdom DOM tests
-icons/                   generated PNG icons + SVG source
+public/manifest.json     manifest source of truth
+public/*.html/.css       popup/options static UI
+public/icons/            extension icons
+src/background/index.ts  API calls, SSE streaming, cache, model fetching
+src/content/index.ts     DOM/shadow extraction, selection/image UI
+src/popup/index.ts       toolbar UI + model picker
+src/options/index.ts     API key and model settings
+src/ui/shared.ts         language list + model-picker formatting
+src/lib/models.ts        typed model-list normalization + price formatting
+src/lib/parser.ts        typed streaming marker parser
+src/types.ts             runtime/port/settings contracts
+scripts/build.mjs        esbuild + static asset build
+tsconfig.json            strict TypeScript config for src
+tsconfig.test.json       typecheck config for src + tests
+test/*.test.ts           node:test unit + jsdom DOM tests
+dist/                     generated extension (gitignored)
 ```
 
 ## Troubleshooting
