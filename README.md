@@ -244,24 +244,27 @@ The built zip is unsigned. For a normal Firefox install you need to sign it
 through AMO; for development use **Load Temporary Add-on** on
 `dist/manifest.json` or `pnpm run start`.
 
-Files:
+The code is split by responsibility — background API/cache/stream modules,
+content extraction/translator/UI modules, and small shared UI/lib helpers.
+Start with [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the runtime flow,
+message contracts, and a "where to change things" table.
 
 ```
 public/manifest.json     manifest source of truth
 public/*.html/.css       popup/options static UI
 public/icons/            extension icons
-src/background/index.ts  API calls, SSE streaming, cache, model fetching
-src/content/index.ts     DOM/shadow extraction, selection/image UI
+src/types.ts             shared runtime/port/settings/status contracts
+src/background/          event wiring, models, cache, SSE, batches, selection, images
+src/content/             page translator, extractor, selection, image tools, shadow UI
 src/popup/index.ts       toolbar UI + model picker
-src/options/index.ts     API key and model settings
-src/ui/shared.ts         language list + model-picker formatting
-src/lib/models.ts        typed model-list normalization + price formatting
-src/lib/parser.ts        typed streaming marker parser
-src/types.ts             runtime/port/settings contracts
+src/options/index.ts     API key + model settings
+src/ui/                  settings load, DOM helper, model formatting
+src/lib/                 models, parser, languages, error helper
 scripts/build.mjs        esbuild + static asset build
 tsconfig.json            strict TypeScript config for src
 tsconfig.test.json       typecheck config for src + tests
 test/*.test.ts           node:test unit + jsdom DOM tests
+docs/ARCHITECTURE.md     runtime flow + module map
 dist/                     generated extension (gitignored)
 ```
 
