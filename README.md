@@ -213,16 +213,18 @@ MIT. See [LICENSE](LICENSE).
 
 No build step. Plain JavaScript, loaded directly by Firefox.
 
+This project uses **pnpm**.
+
 ```bash
-npm install              # jsdom + web-ext dev tools
-npm test                 # parser, model-normalization, and DOM tests
-npm run lint             # web-ext lint
-npm run start            # web-ext run, opens a Firefox profile with the add-on
-npm run build            # unsigned zip in web-ext-artifacts/
+pnpm install             # jsdom + web-ext dev tools
+pnpm test                # parser, model-normalization, and DOM tests
+pnpm run lint            # web-ext lint
+pnpm run start           # web-ext run, opens a Firefox profile with the add-on
+pnpm run build           # unsigned zip in web-ext-artifacts/
 ```
 
 The built zip is unsigned. For a normal Firefox install you need to sign it
-through AMO; for development use **Load Temporary Add-on** or `npm run start`.
+through AMO; for development use **Load Temporary Add-on** or `pnpm run start`.
 
 Files:
 

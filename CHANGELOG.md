@@ -14,6 +14,7 @@
 - Add model `vision` capability to the model picker
 - Add tests for divs, shadow DOM, selection, image panel, and SPA re-insertion
 - Add open-source repository docs, credits, privacy policy, and CI
+- Use pnpm for development tooling and CI
 
 ## 0.1.0 — 2026-12-15
 

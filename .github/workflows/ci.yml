@@ -20,23 +20,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10
+
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
           node-version: 24
-          cache: npm
+          cache: pnpm
 
       - name: Install
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Test
-        run: npm test
+        run: pnpm test
 
       - name: Lint extension
-        run: npm run lint
+        run: pnpm run lint
 
       - name: Build unsigned zip
-        run: npm run build
+        run: pnpm run build
 
       - name: Upload build
         uses: actions/upload-artifact@v7

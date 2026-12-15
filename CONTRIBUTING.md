@@ -5,12 +5,14 @@ WebExtension with no build step for the extension itself.
 
 ## Development setup
 
+This project uses **pnpm**.
+
 ```bash
-npm install
-npm test
-npm run lint
-npm run start      # web-ext run with a temporary profile
-npm run build      # unsigned zip in web-ext-artifacts/
+pnpm install
+pnpm test
+pnpm run lint
+pnpm run start     # web-ext run with a temporary profile
+pnpm run build     # unsigned zip in web-ext-artifacts/
 ```
 
 Load `manifest.json` through `about:debugging#/runtime/this-firefox` if you do
@@ -42,7 +44,7 @@ Open an issue before a large feature so the approach can be discussed.
 ## Pull requests
 
 1. Fork the repo and create a topic branch.
-2. Run `npm test` and `npm run lint`.
+2. Run `pnpm test` and `pnpm run lint`.
 3. Describe the user-visible change and include screenshots for UI changes.
 4. Note any new permissions or data flows in the PR and update `PRIVACY.md` /
    `README.md` when needed.
