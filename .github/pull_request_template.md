@@ -4,9 +4,9 @@
 
 ## Tested with
 
-- [ ] `npm test`
-- [ ] `npm run lint`
-- [ ] `npm run build`
+- [ ] `pnpm test`
+- [ ] `pnpm run lint`
+- [ ] `pnpm run build`
 - [ ] Loaded as a temporary add-on in Firefox
 
 ## Screenshots / recordings
