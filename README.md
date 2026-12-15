@@ -1,7 +1,9 @@
 # Subtranslate
 
+[![CI](https://github.com/typosbro/subtranslate/actions/workflows/ci.yml/badge.svg)](https://github.com/typosbro/subtranslate/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Firefox 142+](https://img.shields.io/badge/Firefox-142%2B-orange)](https://www.mozilla.org/firefox/)
+[![Latest release](https://img.shields.io/github/v/release/typosbro/subtranslate)](https://github.com/typosbro/subtranslate/releases)
 [![Open source](https://img.shields.io/badge/open%20source-yes-brightgreen)](CONTRIBUTING.md)
 
 A small open-source Firefox extension that translates web pages bilingually
@@ -39,6 +41,10 @@ No source code from those projects is included. See
 Temporary add-ons are removed when Firefox restarts. For a persistent install,
 package and sign the extension through [addons.mozilla.org](https://addons.mozilla.org/)
 or use `web-ext run` during development.
+
+Prebuilt unsigned zips are attached to [GitHub
+releases](https://github.com/typosbro/subtranslate/releases); they are for
+temporary loading/development, not normal Firefox installation.
 
 The first time you install, reload any open page once so the content script is
 present. If you publish a signed build, change the placeholder
