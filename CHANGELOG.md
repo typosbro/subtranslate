@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 — 2026-12-15
+
+- Migrate the extension source to strict TypeScript
+- Add `tsconfig.json` strict checks, including `noUncheckedIndexedAccess`
+- Bundle `src/` with esbuild into a clean `dist/` extension
+- Move manifest, HTML, CSS, and icons into `public/`
+- Add `pnpm typecheck`
+- Convert parser, model, and DOM tests to TypeScript
+- Add typed runtime, port, settings, and model contracts
+- CI now typechecks, tests, lints, and packages the extension
+
 ## 0.2.0 — 2026-12-15
 
 - Translate div-based, app-like pages with leaf-block extraction

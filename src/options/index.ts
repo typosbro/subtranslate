@@ -1,31 +1,64 @@
-"use strict";
+import { errorMessage } from "../lib/errors";
+import type { Model } from "../lib/models";
+import {
+  defaultTargetLang,
+  formatTimestamp,
+  getModel,
+  LANGS,
+  modelMeta,
+  modelOptionLabel,
+  normalizeTargetLang,
+  pickDefaultModel
+} from "../ui/shared";
+import {
+  type FetchModelsResult,
+  type Settings,
+  type TestModelResult
+} from "../types";
 
-const UI = globalThis.SubtranslateUI;
-const Models = globalThis.SubtranslateModels;
+interface OptionsElements {
+  apiKey: HTMLInputElement;
+  toggleKey: HTMLButtonElement;
+  saveKey: HTMLButtonElement;
+  testKey: HTMLButtonElement;
+  clearKey: HTMLButtonElement;
+  keyStatus: HTMLElement;
+  model: HTMLSelectElement;
+  loadModels: HTMLButtonElement;
+  modelMeta: HTMLElement;
+  modelDesc: HTMLElement;
+  targetLang: HTMLSelectElement;
+}
 
-const els = {
-  apiKey: document.getElementById("apiKey"),
-  toggleKey: document.getElementById("toggleKey"),
-  saveKey: document.getElementById("saveKey"),
-  testKey: document.getElementById("testKey"),
-  clearKey: document.getElementById("clearKey"),
-  keyStatus: document.getElementById("keyStatus"),
-  model: document.getElementById("model"),
-  loadModels: document.getElementById("loadModels"),
-  modelMeta: document.getElementById("modelMeta"),
-  modelDesc: document.getElementById("modelDesc"),
-  targetLang: document.getElementById("targetLang")
+function byId<T extends HTMLElement>(id: string): T {
+  const element = document.getElementById(id);
+  if (!element) throw new Error(`Missing element #${id}`);
+  return element as T;
+}
+
+const els: OptionsElements = {
+  apiKey: byId<HTMLInputElement>("apiKey"),
+  toggleKey: byId<HTMLButtonElement>("toggleKey"),
+  saveKey: byId<HTMLButtonElement>("saveKey"),
+  testKey: byId<HTMLButtonElement>("testKey"),
+  clearKey: byId<HTMLButtonElement>("clearKey"),
+  keyStatus: byId("keyStatus"),
+  model: byId<HTMLSelectElement>("model"),
+  loadModels: byId<HTMLButtonElement>("loadModels"),
+  modelMeta: byId("modelMeta"),
+  modelDesc: byId("modelDesc"),
+  targetLang: byId<HTMLSelectElement>("targetLang")
 };
 
-let settings = {};
-let models = [];
+let settings: Settings = {};
+let models: Model[] = [];
 let loadingModels = false;
 
-init().catch((error) => {
-  setStatus(error && error.message ? error.message : String(error), "error");
+init().catch((error: unknown) => {
+  setStatus(errorMessage(error), "error");
 });
 
-async function init() {
+async function init(): Promise<void> {
   await readSettings();
 
   els.apiKey.value = settings.apiKey || "";
@@ -36,17 +69,25 @@ async function init() {
     setStatus(
       "Key saved locally." +
         (settings.modelsFetchedAt
-          ? " Model list updated " + UI.formatTimestamp(settings.modelsFetchedAt) + "."
+          ? " Model list updated " + formatTimestamp(settings.modelsFetchedAt) + "."
           : "")
     );
   } else {
     setStatus("No key saved yet.");
   }
 
-  els.saveKey.addEventListener("click", saveKey);
-  els.testKey.addEventListener("click", testModel);
-  els.clearKey.addEventListener("click", clearKey);
-  els.loadModels.addEventListener("click", () => loadModels(true));
+  els.saveKey.addEventListener("click", () => {
+    void saveKey();
+  });
+  els.testKey.addEventListener("click", () => {
+    void testModel();
+  });
+  els.clearKey.addEventListener("click", () => {
+    void clearKey();
+  });
+  els.loadModels.addEventListener("click", () => {
+    void loadModels(true);
+  });
 
   els.toggleKey.addEventListener("click", () => {
     const showing = els.apiKey.type === "text";
@@ -91,21 +132,21 @@ async function init() {
   }
 }
 
-async function readSettings() {
-  settings = await browser.storage.local.get([
+async function readSettings(): Promise<void> {
+  settings = (await browser.storage.local.get([
     "apiKey",
     "model",
     "targetLang",
     "models",
     "modelsFetchedAt",
     "modelsKey"
-  ]);
+  ])) as Settings;
 
   if (!settings.targetLang) {
-    settings.targetLang = UI.defaultTargetLang();
+    settings.targetLang = defaultTargetLang();
     await browser.storage.local.set({ targetLang: settings.targetLang });
   } else {
-    const normalized = UI.normalizeTargetLang(settings.targetLang) || settings.targetLang;
+    const normalized = normalizeTargetLang(settings.targetLang) || settings.targetLang;
     if (normalized !== settings.targetLang) {
       settings.targetLang = normalized;
       await browser.storage.local.set({ targetLang: normalized });
@@ -115,11 +156,12 @@ async function readSettings() {
   models = Array.isArray(settings.models) ? settings.models : [];
 }
 
-function fillLanguages() {
-  const current = UI.normalizeTargetLang(settings.targetLang) || UI.defaultTargetLang();
+function fillLanguages(): void {
+  const current =
+    normalizeTargetLang(settings.targetLang ?? "") || defaultTargetLang();
   els.targetLang.replaceChildren();
 
-  for (const lang of UI.LANGS) {
+  for (const lang of LANGS) {
     const option = document.createElement("option");
     option.value = lang.code;
     option.textContent = lang.name;
@@ -133,7 +175,7 @@ function fillLanguages() {
   }
 }
 
-function fillModels() {
+function fillModels(): void {
   const current = settings.model || "";
   els.model.replaceChildren();
 
@@ -150,7 +192,9 @@ function fillModels() {
   if (!models.length) {
     const option = document.createElement("option");
     option.value = "";
-    option.textContent = settings.apiKey ? "No models loaded" : "Add an API key first";
+    option.textContent = settings.apiKey
+      ? "No models loaded"
+      : "Add an API key first";
     els.model.appendChild(option);
     els.model.disabled = true;
     renderModelDetails();
@@ -162,12 +206,12 @@ function fillModels() {
   for (const model of models) {
     const option = document.createElement("option");
     option.value = model.id;
-    option.textContent = UI.modelOptionLabel(model);
+    option.textContent = modelOptionLabel(model);
     option.title = model.description || model.name;
     els.model.appendChild(option);
   }
 
-  const selected = UI.pickDefaultModel(models, current);
+  const selected = pickDefaultModel(models, current);
   els.model.value = selected;
 
   if (selected && selected !== current) {
@@ -178,8 +222,8 @@ function fillModels() {
   renderModelDetails();
 }
 
-function renderModelDetails() {
-  const model = UI.getModel(models, els.model.value || settings.model || "");
+function renderModelDetails(): void {
+  const model = getModel(models, els.model.value || settings.model || "");
   if (!model) {
     els.modelMeta.textContent = models.length
       ? "Choose a model."
@@ -188,11 +232,11 @@ function renderModelDetails() {
     return;
   }
 
-  els.modelMeta.textContent = UI.modelMeta(model);
+  els.modelMeta.textContent = modelMeta(model);
   els.modelDesc.textContent = model.description || "No description provided.";
 }
 
-async function saveKey() {
+async function saveKey(): Promise<void> {
   const changed = await persistKey();
   if (!changed) {
     setStatus("Key already saved.");
@@ -209,7 +253,7 @@ async function saveKey() {
   await loadModels(false);
 }
 
-async function persistKey() {
+async function persistKey(): Promise<boolean> {
   const key = els.apiKey.value.trim();
   const previous = settings.apiKey || "";
   if (key === previous) return false;
@@ -222,19 +266,24 @@ async function persistKey() {
     await browser.storage.local.remove(["apiKey"]);
   }
 
-  await browser.storage.local.remove(["models", "modelsFetchedAt", "modelsKey"]);
+  await browser.storage.local.remove([
+    "models",
+    "modelsFetchedAt",
+    "modelsKey"
+  ]);
   models = [];
   settings.models = [];
-  settings.modelsFetchedAt = null;
+  settings.modelsFetchedAt = undefined;
 
   return true;
 }
 
-async function loadModels(force) {
+async function loadModels(force: boolean): Promise<void> {
   if (loadingModels) return;
 
   await persistKey();
-  if (!settings.apiKey) {
+  const apiKey = settings.apiKey;
+  if (!apiKey) {
     setStatus("Add your OpenCode Go API key first.", "error");
     fillModels();
     return;
@@ -246,14 +295,14 @@ async function loadModels(force) {
   fillModels();
 
   try {
-    const result = await browser.runtime.sendMessage({
+    const result = (await browser.runtime.sendMessage({
       type: "fetchModels",
-      apiKey: settings.apiKey,
-      force: !!force
-    });
+      apiKey,
+      force
+    })) as FetchModelsResult;
 
-    if (!result || !result.ok) {
-      throw new Error((result && result.error) || "Could not load models.");
+    if (!result?.ok) {
+      throw new Error(result?.error || "Could not load models.");
     }
 
     models = Array.isArray(result.models) ? result.models : [];
@@ -262,7 +311,9 @@ async function loadModels(force) {
       modelsFetchedAt: result.fetchedAt || Date.now()
     });
 
-    const when = result.fetchedAt ? " · " + UI.formatTimestamp(result.fetchedAt) : "";
+    const when = result.fetchedAt
+      ? " · " + formatTimestamp(result.fetchedAt)
+      : "";
     const message =
       "Loaded " +
       models.length +
@@ -271,13 +322,10 @@ async function loadModels(force) {
       (result.cached ? " (cached)" : "") +
       when;
 
-    if (result.warning) {
-      setStatus(result.warning, "warn");
-    } else {
-      setStatus(message, "ok");
-    }
-  } catch (error) {
-    setStatus(error && error.message ? error.message : String(error), "error");
+    if (result.warning) setStatus(result.warning, "warn");
+    else setStatus(message, "ok");
+  } catch (error: unknown) {
+    setStatus(errorMessage(error), "error");
   } finally {
     loadingModels = false;
     els.loadModels.disabled = false;
@@ -285,14 +333,13 @@ async function loadModels(force) {
   }
 }
 
-async function testModel() {
+async function testModel(): Promise<void> {
   const changed = await persistKey();
-  if (changed) {
-    await loadModels(false);
-  }
+  if (changed) await loadModels(false);
   fillModels();
 
-  if (!settings.apiKey) {
+  const apiKey = settings.apiKey;
+  if (!apiKey) {
     setStatus("Add your OpenCode Go API key first.", "error");
     return;
   }
@@ -312,34 +359,38 @@ async function testModel() {
   setStatus("Testing " + model + "…");
 
   try {
-    const result = await browser.runtime.sendMessage({
+    const result = (await browser.runtime.sendMessage({
       type: "testModel",
-      apiKey: settings.apiKey,
+      apiKey,
       model
-    });
+    })) as TestModelResult;
 
-    if (!result || !result.ok) {
-      throw new Error((result && result.error) || "The test request failed.");
+    if (!result?.ok) {
+      throw new Error(result?.error || "The test request failed.");
     }
 
     setStatus(
       'Test passed — the model replied: "' + (result.text || "OK") + '"',
       "ok"
     );
-  } catch (error) {
-    setStatus(error && error.message ? error.message : String(error), "error");
+  } catch (error: unknown) {
+    setStatus(errorMessage(error), "error");
   } finally {
     els.testKey.disabled = false;
   }
 }
 
-async function clearKey() {
+async function clearKey(): Promise<void> {
   if (!settings.apiKey) {
     setStatus("No key saved.", "warn");
     return;
   }
 
-  if (!confirm("Remove the OpenCode Go API key and cached model list from this browser?")) {
+  if (
+    !confirm(
+      "Remove the OpenCode Go API key and cached model list from this browser?"
+    )
+  ) {
     return;
   }
 
@@ -357,7 +408,10 @@ async function clearKey() {
   setStatus("Key removed from this Firefox profile.", "warn");
 }
 
-function setStatus(message, kind) {
+function setStatus(
+  message: string,
+  kind?: "ok" | "error" | "warn"
+): void {
   els.keyStatus.textContent = message || "";
   els.keyStatus.className = "status" + (kind ? " " + kind : "");
 }

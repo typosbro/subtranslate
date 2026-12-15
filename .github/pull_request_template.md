@@ -4,9 +4,10 @@
 
 ## Tested with
 
+- [ ] `pnpm run typecheck`
 - [ ] `pnpm test`
 - [ ] `pnpm run lint`
-- [ ] `pnpm run build`
+- [ ] `pnpm run package`
 - [ ] Loaded as a temporary add-on in Firefox
 
 ## Screenshots / recordings

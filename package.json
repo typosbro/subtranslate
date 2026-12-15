@@ -1,6 +1,6 @@
 {
   "name": "subtranslate",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Open-source Firefox page, selection, and image translation with your own OpenCode Go API key",
   "license": "MIT",
@@ -25,14 +25,28 @@
     "node": ">=22"
   },
   "packageManager": "pnpm@10.30.0",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
   "scripts": {
-    "test": "node --test test/*.test.mjs",
-    "lint": "web-ext lint --source-dir . --ignore-files 'node_modules/**' 'test/**' 'package.json' 'pnpm-lock.yaml' 'README.md' '.gitignore' 'web-ext-artifacts/**'",
-    "start": "web-ext run --source-dir .",
-    "build": "web-ext build --overwrite-dest --source-dir . --ignore-files 'node_modules/**' 'test' 'test/**' 'package.json' 'pnpm-lock.yaml' 'README.md' '.gitignore' 'web-ext-artifacts/**' 'CHANGELOG.md' 'CODE_OF_CONDUCT.md' 'CONTRIBUTING.md' 'CREDITS.md' 'PRIVACY.md' 'SECURITY.md' '.editorconfig' '.github/**'"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json",
+    "build": "node scripts/build.mjs",
+    "test": "pnpm run build && tsx --test test/*.test.ts",
+    "lint": "pnpm run build && web-ext lint --source-dir dist",
+    "start": "pnpm run build && web-ext run --source-dir dist",
+    "package": "pnpm run build && web-ext build --source-dir dist --artifacts-dir web-ext-artifacts --overwrite-dest"
   },
   "devDependencies": {
+    "@types/firefox-webext-browser": "^143.0.1",
+    "@types/jsdom": "^30.0.0",
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
     "jsdom": "^31.3.0",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
     "web-ext": "^10.10.0"
-  }
+  },
+  "type": "module"
 }

@@ -32,14 +32,17 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Typecheck
+        run: pnpm run typecheck
+
       - name: Test
         run: pnpm test
 
       - name: Lint extension
         run: pnpm run lint
 
-      - name: Build unsigned zip
-        run: pnpm run build
+      - name: Package unsigned zip
+        run: pnpm run package
 
       - name: Upload build
         uses: actions/upload-artifact@v7
